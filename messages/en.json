@@ -514,7 +514,9 @@
     "uploading": "Uploading…",
     "tooBig": "The file is too big. Up to 15MB.",
     "view": "View {name}",
-    "nothing": "No note or attachments here yet."
+    "nothing": "No note or attachments here yet.",
+    "download": "Download",
+    "noPreview": "This file can't be shown here."
   },
   "Demo": {
     "banner": "This is a demo. Try anything; changes stay on your device.",

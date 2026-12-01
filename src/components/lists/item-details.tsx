@@ -19,13 +19,12 @@ import {
 import type { AttachmentError } from "@/app/attachment-actions";
 import type { Item } from "@/db/schema";
 import { BottomSheet } from "@/components/bottom-sheet";
-import { ImageViewer } from "@/components/lists/image-viewer";
+import { FileViewer, viewerKind } from "@/components/lists/file-viewer";
 import { useBackend } from "@/components/lists/backend";
 import { Button } from "@/components/ui/button";
 import {
   ALLOWED_FILE_TYPES,
   MAX_FILE_BYTES,
-  isImageType,
 } from "@/lib/attachment-rules";
 import type { AttachmentView } from "@/lib/attachments";
 import { cn } from "@/lib/utils";
@@ -468,42 +467,69 @@ function DetailsSheet({
   );
 }
 
-/** A photo or document's thumbnail. A photo opens over the screen; a document opens in a new tab. */
-function FileThumb({ file, url }: { file: AttachmentView; url: string }) {
+/**
+ * A photo or document. A tap shows it over the screen. "large" is the popup's
+ * single file: a square photo, or a document's row.
+ */
+function FileThumb({
+  file,
+  url,
+  large = false,
+}: {
+  file: AttachmentView;
+  url: string;
+  large?: boolean;
+}) {
   const t = useTranslations("Attachments");
   const [viewing, setViewing] = useState(false);
-  const box =
-    "flex size-21 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border bg-track text-[11px] text-muted-foreground";
-  if (!isImageType(file.contentType))
-    return (
-      <a href={url} target="_blank" rel="noopener" className={box}>
-        <FileText className="size-5" aria-hidden />
-        <span className="w-full truncate px-1.5 text-center">{file.name}</span>
-      </a>
-    );
+  const image = viewerKind(file.contentType) === "image";
   return (
     <>
       <button
         type="button"
         onClick={() => setViewing(true)}
         aria-label={t("view", { name: file.name })}
-        className={box}
+        className={cn(
+          "overflow-hidden border text-muted-foreground",
+          !large &&
+            "flex size-21 flex-col items-center justify-center gap-1 rounded-[14px] bg-track text-[11px]",
+          large && image && "block aspect-square w-full rounded-[18px] bg-track",
+          large &&
+            !image &&
+            "flex w-full items-center gap-2.5 rounded-[14px] bg-card py-2.5 ps-3 pe-3 text-start",
+        )}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- private file behind our own route */}
-        <img src={url} alt="" className="size-full object-cover" />
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private file behind our own route
+          <img src={url} alt="" className="size-full object-cover" />
+        ) : large ? (
+          <>
+            <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-chip text-chip-ink">
+              <FileText className="size-4" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">
+              {file.name}
+            </span>
+          </>
+        ) : (
+          <>
+            <FileText className="size-5" aria-hidden />
+            <span className="w-full truncate px-1.5 text-center">{file.name}</span>
+          </>
+        )}
       </button>
       {viewing && (
-        <ImageViewer
-          src={url}
-          name={file.name}
-          onClose={() => setViewing(false)}
-        />
+        <FileViewer file={file} url={url} onClose={() => setViewing(false)} />
       )}
     </>
   );
 }
 
-/** What the paperclip on a row opens: the item's note, links and files, to look at only. */
+/**
+ * What the paperclip on a row opens, to look at only: a single photo as a
+ * square with the note under it, or just the note; several files as small
+ * thumbnails.
+ */
 function PeekDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const t = useTranslations("Attachments");
   const tPlaces = useTranslations("Places");
@@ -540,19 +566,19 @@ function PeekDialog({ item, onClose }: { item: Item; onClose: () => void }) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <Dialog.Popup className="fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[80dvh] max-w-sm -translate-y-1/2 flex-col rounded-[24px] bg-sheet p-5 pt-4 shadow-xl outline-none transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
-          <div className="mb-3 flex items-center gap-3">
+        <Dialog.Popup className="fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[85dvh] max-w-sm -translate-y-1/2 flex-col rounded-[24px] bg-sheet p-4 pt-3 shadow-xl outline-none transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+          <div className="mb-2.5 flex items-center gap-3 ps-1">
             <Dialog.Title className="min-w-0 flex-1 truncate text-lg font-extrabold">
               {item.name}
             </Dialog.Title>
             <Dialog.Close
               aria-label={tPlaces("close")}
-              className="-me-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted"
+              className="-me-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted"
             >
               <X className="size-5" aria-hidden />
             </Dialog.Close>
           </div>
-          <div className="-mx-1 overflow-y-auto px-1 pb-1">
+          <div className="-mx-1 flex flex-col gap-2.5 overflow-y-auto px-1 pb-1">
             {error ? (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -566,62 +592,10 @@ function PeekDialog({ item, onClose }: { item: Item; onClose: () => void }) {
               </div>
             ) : (
               <>
-                {note && (
-                  <>
-                    <h3 className={heading}>{t("note")}</h3>
-                    <p className="rounded-[18px] border bg-card px-3.5 py-3 text-[15px] leading-normal break-words whitespace-pre-wrap">
-                      {note}
-                    </p>
-                  </>
-                )}
-                {links.length > 0 && (
-                  <>
-                    <h3 className={cn(heading, note && "mt-4")}>
-                      {t("links")}
-                    </h3>
-                    <ul className="flex flex-col gap-2">
-                      {links.map((link) => (
-                        <li key={link.id}>
-                          <a
-                            href={link.url!}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2.5 rounded-[14px] border bg-card py-2.5 ps-3 pe-3"
-                          >
-                            <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-tone-blue text-tone-blue-ink">
-                              <Link2 className="size-4" aria-hidden />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="truncate text-[15px] font-semibold">
-                                {link.name}
-                              </span>
-                              <span
-                                dir="ltr"
-                                className="truncate text-end text-[13px] text-muted-foreground"
-                              >
-                                {link.url!.replace(/^https?:\/\//, "")}
-                              </span>
-                            </span>
-                            <ExternalLink
-                              className="size-4 shrink-0 text-faint-ink"
-                              aria-hidden
-                            />
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                {files.length > 0 && (
-                  <>
-                    <h3
-                      className={cn(
-                        heading,
-                        (note || links.length > 0) && "mt-4",
-                      )}
-                    >
-                      {t("files")}
-                    </h3>
+                {files.length === 1 ? (
+                  <FileThumb file={files[0]} url={fileUrl(files[0])} large />
+                ) : (
+                  files.length > 1 && (
                     <ul className="flex flex-wrap gap-2.5">
                       {files.map((file) => (
                         <li key={file.id}>
@@ -629,10 +603,48 @@ function PeekDialog({ item, onClose }: { item: Item; onClose: () => void }) {
                         </li>
                       ))}
                     </ul>
-                  </>
+                  )
+                )}
+                {note && (
+                  <p className="rounded-[18px] border bg-card px-3.5 py-3 text-[15px] leading-normal break-words whitespace-pre-wrap">
+                    {note}
+                  </p>
+                )}
+                {links.length > 0 && (
+                  <ul className="flex flex-col gap-2">
+                    {links.map((link) => (
+                      <li key={link.id}>
+                        <a
+                          href={link.url!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2.5 rounded-[14px] border bg-card py-2.5 ps-3 pe-3"
+                        >
+                          <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-tone-blue text-tone-blue-ink">
+                            <Link2 className="size-4" aria-hidden />
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate text-[15px] font-semibold">
+                              {link.name}
+                            </span>
+                            <span
+                              dir="ltr"
+                              className="truncate text-end text-[13px] text-muted-foreground"
+                            >
+                              {link.url!.replace(/^https?:\/\//, "")}
+                            </span>
+                          </span>
+                          <ExternalLink
+                            className="size-4 shrink-0 text-faint-ink"
+                            aria-hidden
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 {!note && links.length === 0 && files.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="px-1 text-sm text-muted-foreground">
                     {t("nothing")}
                   </p>
                 )}
