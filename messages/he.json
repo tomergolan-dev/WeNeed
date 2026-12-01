@@ -510,7 +510,8 @@
     "gone": "ההזמנה כבר לא בתוקף, או שנשלחה לכתובת אימייל אחרת.",
     "home": "לדף הבית",
     "join": "הצטרפות",
-    "waiting": "{count, plural, one {הזמנה שמחכה לך} other {# הזמנות שמחכות לך}}"
+    "waiting": "{count, plural, one {הזמנה שמחכה לך} other {# הזמנות שמחכות לך}}",
+    "inviteFrom": "הזמנה מ{name}"
   },
   "InviteEmail": {
     "heading": "{name} הזמין/ה אותך {what} ב-WeNeed",

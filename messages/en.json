@@ -483,7 +483,8 @@
     "gone": "This invite is no longer valid, or it was sent to a different email address.",
     "home": "Go home",
     "join": "Join",
-    "waiting": "{count, plural, one {An invite waiting for you} other {# invites waiting for you}}"
+    "waiting": "{count, plural, one {An invite waiting for you} other {# invites waiting for you}}",
+    "inviteFrom": "Invite from {name}"
   },
   "InviteEmail": {
     "heading": "{name} invited you {what} on WeNeed",

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { respondToInvite } from "@/app/sharing-actions";
 import { Button } from "@/components/ui/button";
 
@@ -45,8 +45,12 @@ export function InviteAnswer({ inviteId }: { inviteId: string }) {
   );
 }
 
-/** The home screen's short version: "Join" and "Decline" side by side. */
-export function InviteQuickAnswer({ inviteId }: { inviteId: string }) {
+/**
+ * One invite on the home screen: its text (a link to the invite screen) and,
+ * beside it, "Join" and a decline button. Accepting opens the list; declining
+ * refreshes the home screen.
+ */
+export function InviteSlide({ inviteId, children }: { inviteId: string; children: React.ReactNode }) {
   const t = useTranslations("Invite");
   const tErrors = useTranslations("Errors");
   const [error, setError] = useState<string | null>(null);
@@ -55,30 +59,36 @@ export function InviteQuickAnswer({ inviteId }: { inviteId: string }) {
   function answer(accept: boolean) {
     setError(null);
     startTransition(async () => {
-      // Accepting opens the list; declining refreshes the home screen.
       const result = await respondToInvite(inviteId, accept);
       if (!result.ok) setError(tErrors(result.error));
     });
   }
 
   return (
-    <>
-      <div className="mt-3 flex gap-2">
-        <Button type="button" disabled={pending} onClick={() => answer(true)} className="h-10 flex-1 rounded-xl">
-          <Check className="size-4" aria-hidden />
-          {t("join")}
-        </Button>
+    <div className="flex h-full flex-col justify-center rounded-2xl border border-primary/25 bg-card py-2.5 ps-3 pe-2.5">
+      <div className="flex items-center gap-2.5">
+        {children}
         <Button
           type="button"
-          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() => answer(true)}
+          className="h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold"
+        >
+          {t("join")}
+        </Button>
+        <button
+          type="button"
           disabled={pending}
           onClick={() => answer(false)}
-          className="h-10 rounded-xl px-4"
+          aria-label={t("decline")}
+          title={t("decline")}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition-colors active:bg-muted disabled:opacity-50"
         >
-          {t("decline")}
-        </Button>
+          <X className="size-4" aria-hidden />
+        </button>
       </div>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-    </>
+      {error && <p className="mt-1.5 text-[13px] text-destructive">{error}</p>}
+    </div>
   );
 }

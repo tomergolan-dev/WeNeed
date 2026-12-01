@@ -174,7 +174,7 @@ We Need is also a portfolio project, so it includes a public demo.
 - One pending invite per address and place; inviting again widens it. Up to 30 invite emails per admin per day.
 - The email (Resend) says who invited and to what, with a "view the invite" button. The link opens `/invites/[id]`, which works only for the invited address after sign-in.
 - The invite screen shows the list or place, what the person will see, who is already on the list, and Accept / Decline. Accepting opens the list.
-- Pending invites also appear on the home screen of every place, in a section above "מה צריך היום?" ("הזמנה שמחכה לך" / "N הזמנות שמחכות לך"), so a missed email doesn't matter (decided 2026-12-01). Each card shows who invited, the list or place, and whose lists they are, with "הצטרפות" (joins and opens the list, like the invite screen) and "דחייה" right there; the text opens the invite screen. They are also in the place selector.
+- Pending invites also appear on the home screen of every place, in a section above "מה צריך היום?" ("הזמנה שמחכה לך" / "N הזמנות שמחכות לך"), so a missed email doesn't matter (decided 2026-12-01). Each invite is one compact row: the list's (or place's) icon with the inviter's initial, "הזמנה מ…" over the list or place name, a "הצטרפות" button (joins and opens the list, like the invite screen) and an X to decline; the text opens the invite screen. Several invites slide sideways like a carousel, a card at a time, with the next one peeking in. They are also in the place selector.
 - Admins see pending invites on the members screen and can cancel them. Accepted, declined or canceled invites can't be used again.
 - Later, maybe: invites through the WhatsApp bot (needs a Meta-approved template).
 

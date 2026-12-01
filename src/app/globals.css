@@ -303,3 +303,11 @@
     padding-bottom: 0.5rem;
   }
 }
+
+/* A row that scrolls sideways without showing a scrollbar (the invites carousel). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
