@@ -13,6 +13,7 @@ import { getPlaceLists, getSharedWithMe } from "@/lib/lists";
 import { getNav } from "@/lib/nav";
 import { ListCard } from "@/components/lists/list-card";
 import { InviteBanner } from "@/components/places/invite-banner";
+import { InvitesSection } from "@/components/places/invites-section";
 
 export default async function HomePage() {
   return (
@@ -71,7 +72,7 @@ async function Home() {
         sharedWithMe={sharedCount}
         invites={banners.length > 0 ? banners : undefined}
       />
-      {banners.length > 0 && <div className="mt-3 flex flex-col gap-2.5">{banners}</div>}
+      <InvitesSection invites={invites} />
       <div className="flex items-center justify-between gap-3 pt-6 pb-1">
         <h1 className="text-xl font-extrabold tracking-tight">{t("title")}</h1>
         {/* A shared place's settings; the personal area has none. */}

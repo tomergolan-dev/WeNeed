@@ -13,6 +13,7 @@ import { deleteStoredFiles } from "@/lib/attachments";
 import { normalizeEmail } from "@/lib/email";
 import { canSendInvite, getInvite, sendInviteEmail } from "@/lib/invites";
 import { findList, isPlaceAdmin } from "@/lib/list-access";
+import { getMyPeople } from "@/lib/names";
 
 export type SharingError =
   ActionError | "invalidEmail" | "alreadyMember" | "tooMany" | "lastAdmin" | "leaveLastAdmin" | "deliveryFailed";
@@ -139,6 +140,33 @@ export async function cancelInvite(inviteId: string): Promise<SharingResult> {
     .where(and(eq(invites.id, inviteId), eq(invites.status, "pending")));
   refresh();
   return ok;
+}
+
+export type InviteSuggestions =
+  | { ok: true; people: { id: string; name: string; email: string }[] }
+  | { ok: false; error: ActionError };
+
+/**
+ * The people the user already shares a place or a list with ("החברים שלי"),
+ * with their email addresses, to pick from when inviting.
+ */
+export async function listInviteSuggestions(): Promise<InviteSuggestions> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "unauthorized" };
+  const people = await getMyPeople(user.id);
+  if (people.length === 0) return { ok: true, people: [] };
+  const emails = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(inArray(users.id, people.map((person) => person.id)));
+  const emailOf = new Map(emails.map((row) => [row.id, row.email]));
+  return {
+    ok: true,
+    people: people.flatMap((person) => {
+      const email = emailOf.get(person.id);
+      return email ? [{ id: person.id, name: person.nickname ?? person.name, email }] : [];
+    }),
+  };
 }
 
 /** Accepts or declines an invite sent to the user's email address. */

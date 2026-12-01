@@ -481,7 +481,9 @@
     "after": "After you join, the list will appear under \"{place}\".",
     "afterPersonal": "After you join, the list will appear in \"Mine\", under \"Shared with me\".",
     "gone": "This invite is no longer valid, or it was sent to a different email address.",
-    "home": "Go home"
+    "home": "Go home",
+    "join": "Join",
+    "waiting": "{count, plural, one {An invite waiting for you} other {# invites waiting for you}}"
   },
   "InviteEmail": {
     "heading": "{name} invited you {what} on WeNeed",
@@ -723,5 +725,9 @@
     "confirm": "Yes, delete",
     "chosen": "{count, plural, =0 {Select items} one {1 selected} other {# selected}}",
     "clearAll": "Clear"
+  },
+  "Friends": {
+    "suggest": "From your people",
+    "pick": "Invite {name} ({email})"
   }
 }

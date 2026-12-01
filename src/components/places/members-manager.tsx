@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { cancelInvite, inviteToPlace, removeMember, setMemberRole } from "@/app/sharing-actions";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Initial } from "@/components/people";
+import { FriendSuggestions } from "@/components/places/friend-suggestions";
 import { Button } from "@/components/ui/button";
 
 type Member = { id: string; name: string; role: "owner" | "member"; allLists: boolean; lists: string[] };
@@ -47,7 +48,13 @@ export function MembersManager({
 
   return (
     <div className="flex flex-col gap-5">
-      {admin && <InviteCard lists={lists} />}
+      {admin && (
+        <InviteCard
+          lists={lists}
+          memberIds={members.map((m) => m.id)}
+          invitedEmails={invites.map((invite) => invite.email)}
+        />
+      )}
 
       <section>
         <h2 className={heading}>{t("members", { count: members.length })}</h2>
@@ -198,7 +205,15 @@ export function MembersManager({
 }
 
 /** "Invite a member": an email, to the whole place or to some lists. */
-function InviteCard({ lists }: { lists: { id: string; name: string }[] }) {
+function InviteCard({
+  lists,
+  memberIds,
+  invitedEmails,
+}: {
+  lists: { id: string; name: string }[];
+  memberIds: string[];
+  invitedEmails: string[];
+}) {
   const t = useTranslations("Members");
   const tErrors = useTranslations("Errors");
   const [email, setEmail] = useState("");
@@ -238,6 +253,13 @@ function InviteCard({ lists }: { lists: { id: string; name: string }[] }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         className="mt-2.5 h-11 w-full rounded-xl border border-border/70 bg-card px-3.5 text-base outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
+      />
+      <FriendSuggestions
+        query={email}
+        excludeIds={memberIds}
+        excludeEmails={invitedEmails}
+        onPick={setEmail}
+        className="mt-2.5"
       />
       <div role="group" aria-label={t("to")} className="mt-2.5 flex gap-[3px] rounded-xl bg-chip p-[3px]">
         {(["place", "lists"] as const).map((value) => (

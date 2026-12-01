@@ -6,6 +6,7 @@ import { Check, Mail } from "lucide-react";
 import { cn } from "cn";
 import { inviteToList, setListAccess } from "@/app/sharing-actions";
 import { Initial } from "@/components/people";
+import { FriendSuggestions } from "@/components/places/friend-suggestions";
 import { Button } from "@/components/ui/button";
 import type { ListAccess } from "@/lib/list-access";
 
@@ -229,6 +230,13 @@ export function ListAccessForm({
             {t("invite")}
           </Button>
         </div>
+        <FriendSuggestions
+          query={email}
+          excludeIds={access.people.map((person) => person.id)}
+          excludeEmails={access.pending}
+          onPick={setEmail}
+          className="mt-1"
+        />
         {notice && (
           <p role="status" className={cn("px-1 text-sm", notice.error ? "text-destructive" : "text-accent-foreground")}>
             {notice.text}
