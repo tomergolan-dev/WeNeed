@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@base-ui/react/dialog";
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -18,6 +19,7 @@ import {
 import type { AttachmentError } from "@/app/attachment-actions";
 import type { Item } from "@/db/schema";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { ImageViewer } from "@/components/lists/image-viewer";
 import { useBackend } from "@/components/lists/backend";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +34,7 @@ import { newId } from "@/lib/new-id";
 type Opened = { item: Item; onEdit?: () => void };
 type Details = {
   open: (item: Item, onEdit?: () => void) => void;
+  peek: (item: Item) => void;
   count: (itemId: string) => number;
 };
 
@@ -46,10 +49,12 @@ export function ItemDetailsProvider({
   children: React.ReactNode;
 }) {
   const [opened, setOpened] = useState<Opened | null>(null);
+  const [peeked, setPeeked] = useState<Item | null>(null);
   return (
     <DetailsContext.Provider
       value={{
         open: (item, onEdit) => setOpened({ item, onEdit }),
+        peek: setPeeked,
         count: (id) => counts[id] ?? 0,
       }}
     >
@@ -59,6 +64,13 @@ export function ItemDetailsProvider({
           key={opened.item.id}
           {...opened}
           onClose={() => setOpened(null)}
+        />
+      )}
+      {peeked && (
+        <PeekDialog
+          key={peeked.id}
+          item={peeked}
+          onClose={() => setPeeked(null)}
         />
       )}
     </DetailsContext.Provider>
@@ -71,16 +83,13 @@ function useDetails() {
   return context;
 }
 
-/** On a row: a paperclip with the number of attachments, or a note mark. Hidden when there is neither. */
-export function ClipChip({
-  item,
-  onEdit,
-}: {
-  item: Item;
-  onEdit?: () => void;
-}) {
+/**
+ * On a row: a paperclip when it has attachments, or a note mark. Hidden when
+ * there is neither. It only shows them; editing starts from the item's name.
+ */
+export function ClipChip({ item }: { item: Item }) {
   const t = useTranslations("Attachments");
-  const { open, count } = useDetails();
+  const { peek, count } = useDetails();
   const n = count(item.id);
   if (n === 0 && !item.note) return null;
   return (
@@ -88,7 +97,7 @@ export function ClipChip({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        open(item, onEdit);
+        peek(item);
       }}
       aria-label={t("openFor", { name: item.name, count: n })}
       className="flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-chip-ink active:bg-chip-press"
@@ -368,28 +377,7 @@ function DetailsSheet({
                 <ul className="flex flex-wrap gap-2.5">
                   {files.map((file) => (
                     <li key={file.id} className="relative">
-                      <a
-                        href={fileUrl(file)}
-                        target="_blank"
-                        rel="noopener"
-                        className="flex size-21 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border bg-track text-[11px] text-muted-foreground"
-                      >
-                        {isImageType(file.contentType) ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- private file behind our own route
-                          <img
-                            src={fileUrl(file)}
-                            alt={file.name}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <>
-                            <FileText className="size-5" aria-hidden />
-                            <span className="w-full truncate px-1.5 text-center">
-                              {file.name}
-                            </span>
-                          </>
-                        )}
-                      </a>
+                      <FileThumb file={file} url={fileUrl(file)} />
                       {!readOnly && (
                         <RemoveButton
                           label={t("remove", { name: file.name })}
@@ -477,6 +465,183 @@ function DetailsSheet({
         )}
       </div>
     </BottomSheet>
+  );
+}
+
+/** A photo or document's thumbnail. A photo opens over the screen; a document opens in a new tab. */
+function FileThumb({ file, url }: { file: AttachmentView; url: string }) {
+  const t = useTranslations("Attachments");
+  const [viewing, setViewing] = useState(false);
+  const box =
+    "flex size-21 flex-col items-center justify-center gap-1 overflow-hidden rounded-[14px] border bg-track text-[11px] text-muted-foreground";
+  if (!isImageType(file.contentType))
+    return (
+      <a href={url} target="_blank" rel="noopener" className={box}>
+        <FileText className="size-5" aria-hidden />
+        <span className="w-full truncate px-1.5 text-center">{file.name}</span>
+      </a>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setViewing(true)}
+        aria-label={t("view", { name: file.name })}
+        className={box}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- private file behind our own route */}
+        <img src={url} alt="" className="size-full object-cover" />
+      </button>
+      {viewing && (
+        <ImageViewer
+          src={url}
+          name={file.name}
+          onClose={() => setViewing(false)}
+        />
+      )}
+    </>
+  );
+}
+
+/** What the paperclip on a row opens: the item's note, links and files, to look at only. */
+function PeekDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const t = useTranslations("Attachments");
+  const tPlaces = useTranslations("Places");
+  const tErrors = useTranslations("Errors");
+  const { getItemDetails, fileUrl } = useBackend();
+  const [loaded, setLoaded] = useState<{
+    note: string;
+    attachments: AttachmentView[];
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Loads once per item, for the same reason as the details sheet.
+  const load = useEffectEvent((live: () => boolean) => {
+    getItemDetails(item.id).then((result) => {
+      if (!live()) return;
+      if (result.ok)
+        setLoaded({ note: result.note, attachments: result.attachments });
+      else setError(tErrors(result.error));
+    });
+  });
+  useEffect(() => {
+    let live = true;
+    load(() => live);
+    return () => {
+      live = false;
+    };
+  }, [item.id]);
+
+  const note = loaded?.note.trim() ?? "";
+  const links = loaded?.attachments.filter((a) => a.kind === "link") ?? [];
+  const files = loaded?.attachments.filter((a) => a.kind === "file") ?? [];
+
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Popup className="fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[80dvh] max-w-sm -translate-y-1/2 flex-col rounded-[24px] bg-sheet p-5 pt-4 shadow-xl outline-none transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+          <div className="mb-3 flex items-center gap-3">
+            <Dialog.Title className="min-w-0 flex-1 truncate text-lg font-extrabold">
+              {item.name}
+            </Dialog.Title>
+            <Dialog.Close
+              aria-label={tPlaces("close")}
+              className="-me-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted"
+            >
+              <X className="size-5" aria-hidden />
+            </Dialog.Close>
+          </div>
+          <div className="-mx-1 overflow-y-auto px-1 pb-1">
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : !loaded ? (
+              <div className="flex justify-center py-8">
+                <LoaderCircle
+                  className="size-6 animate-spin text-primary"
+                  aria-label={t("loading")}
+                />
+              </div>
+            ) : (
+              <>
+                {note && (
+                  <>
+                    <h3 className={heading}>{t("note")}</h3>
+                    <p className="rounded-[18px] border bg-card px-3.5 py-3 text-[15px] leading-normal break-words whitespace-pre-wrap">
+                      {note}
+                    </p>
+                  </>
+                )}
+                {links.length > 0 && (
+                  <>
+                    <h3 className={cn(heading, note && "mt-4")}>
+                      {t("links")}
+                    </h3>
+                    <ul className="flex flex-col gap-2">
+                      {links.map((link) => (
+                        <li key={link.id}>
+                          <a
+                            href={link.url!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2.5 rounded-[14px] border bg-card py-2.5 ps-3 pe-3"
+                          >
+                            <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-tone-blue text-tone-blue-ink">
+                              <Link2 className="size-4" aria-hidden />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              <span className="truncate text-[15px] font-semibold">
+                                {link.name}
+                              </span>
+                              <span
+                                dir="ltr"
+                                className="truncate text-end text-[13px] text-muted-foreground"
+                              >
+                                {link.url!.replace(/^https?:\/\//, "")}
+                              </span>
+                            </span>
+                            <ExternalLink
+                              className="size-4 shrink-0 text-faint-ink"
+                              aria-hidden
+                            />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {files.length > 0 && (
+                  <>
+                    <h3
+                      className={cn(
+                        heading,
+                        (note || links.length > 0) && "mt-4",
+                      )}
+                    >
+                      {t("files")}
+                    </h3>
+                    <ul className="flex flex-wrap gap-2.5">
+                      {files.map((file) => (
+                        <li key={file.id}>
+                          <FileThumb file={file} url={fileUrl(file)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {!note && links.length === 0 && files.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("nothing")}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

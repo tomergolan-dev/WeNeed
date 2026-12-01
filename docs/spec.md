@@ -122,8 +122,9 @@ We Need is also a portfolio project, so it includes a public demo.
 
 ## Attachments
 
-- Any item can have a note, links, and photos or documents. On the row, a small paperclip when it has attachments, without a count (or a note mark), right after the item's name, opens the item's details; items without any reach them from their edit sheet ("פרטים וצירופים").
+- Any item can have a note, links, and photos or documents. On the row, a small paperclip when it has attachments, without a count (or a note mark), right after the item's name, opens a popup in the middle of the screen to look at them: the note, the links and the thumbnails, with a close button, and nothing to edit (decided 2026-12-01). Editing starts from the item's name: its edit sheet has "פרטים וצירופים", which opens the details sheet.
 - The details sheet: the note (saved when leaving the field), links (opened in a new tab), and thumbnails of photos and documents, with buttons to add a link, take a photo, or pick a file.
+- A photo's thumbnail (in the popup or the sheet) shows the photo over the screen on a dark background, with its name and a close button; a tap around it closes it too. It used to open in a new tab, which left the installed app on a page with no way back. Documents (and HEIC photos, which browsers can't show) still open in a new tab.
 - Files: photos (JPEG, PNG, WebP, GIF, HEIC), PDF, Word, Excel and plain text, up to 15MB each and 20 attachments per item.
 - Storage: a private Vercel Blob store (`weneed-attachments`, Frankfurt). The browser uploads straight to it with a one-time token that only someone who can edit the item gets, under `items/<itemId>/`. Files are served only through `/api/attachments/[id]`, to people who see the list; they never get a public address. Deleting an attachment, an item or a list deletes its files.
 - When a shopping round is finished, unbought items carried over to the new round take their note and attachments with them (decided 2026-11-17, at Tomer's request). Bought items keep theirs in the history, read-only.

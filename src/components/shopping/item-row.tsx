@@ -81,7 +81,7 @@ export function ItemRow({ item, people, selection, onToggle, onUpdate, onDelete 
         >
           {item.name}
         </button>
-        {!draft && !selecting && <ClipChip item={item} onEdit={() => setEditing(true)} />}
+        {!draft && !selecting && <ClipChip item={item} />}
         <span className="flex-1" />
         {quantity && <span className="shrink-0 text-[13px] text-muted-foreground">{quantity}</span>}
       </div>

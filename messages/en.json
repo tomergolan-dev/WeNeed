@@ -512,7 +512,9 @@
     "cancel": "Cancel",
     "remove": "Remove {name}",
     "uploading": "Uploading…",
-    "tooBig": "The file is too big. Up to 15MB."
+    "tooBig": "The file is too big. Up to 15MB.",
+    "view": "View {name}",
+    "nothing": "No note or attachments here yet."
   },
   "Demo": {
     "banner": "This is a demo. Try anything; changes stay on your device.",

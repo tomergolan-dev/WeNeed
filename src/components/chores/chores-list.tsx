@@ -439,7 +439,7 @@ function ChoreRow({
           >
             {chore.name}
           </button>
-          {!draft && !selection.selecting && <ClipChip item={chore} onEdit={() => onEdit(chore)} />}
+          {!draft && !selection.selecting && <ClipChip item={chore} />}
         </span>
         {!chore.done && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">

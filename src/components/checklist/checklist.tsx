@@ -175,7 +175,7 @@ export function Checklist({
                         >
                           {item.name}
                         </button>
-                        {!isDraft(item) && !selecting && <ClipChip item={item} onEdit={() => setEditing(item)} />}
+                        {!isDraft(item) && !selecting && <ClipChip item={item} />}
                       </div>
                     </PickableRow>
                   ))}
